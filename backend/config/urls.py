@@ -29,6 +29,7 @@ api_patterns = [
     path("parents/", include(urls_parents.manage_urlpatterns)),
     path("parent/", include(urls_parents.portal_urlpatterns)),
     path("billing/", include("billing.urls")),
+    path("courses/", include("courses.urls")),
 ]
 
 urlpatterns = [

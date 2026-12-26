@@ -6,6 +6,9 @@ import { AuthProvider, useAuth } from "@/lib/auth"
 import { BucketDetailPage } from "@/pages/app/BucketDetailPage"
 import { BucketsPage } from "@/pages/app/BucketsPage"
 import { ChatPage } from "@/pages/app/ChatPage"
+import { CourseDetailPage } from "@/pages/app/CourseDetailPage"
+import { CoursesPage } from "@/pages/app/CoursesPage"
+import { LessonPage } from "@/pages/app/LessonPage"
 import { CreatePptPage } from "@/pages/app/CreatePptPage"
 import { DashboardPage } from "@/pages/app/Dashboard"
 import { LectureRoomPage } from "@/pages/app/LectureRoomPage"
@@ -92,6 +95,9 @@ export default function App() {
                 </StaffOnly>
               }
             />
+            <Route path="courses" element={<CoursesPage />} />
+            <Route path="courses/:courseId" element={<CourseDetailPage />} />
+            <Route path="courses/:courseId/lessons/:lessonId" element={<LessonPage />} />
             <Route path="chat" element={<ChatPage />} />
             <Route path="lectures" element={<LecturesPage />} />
             <Route path="lectures/:lectureId" element={<LectureRoomPage />} />

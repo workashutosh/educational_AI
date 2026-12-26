@@ -77,6 +77,7 @@ npm_config_cache=../.npm-cache npx --yes shadcn@4.15.0 add card input
 | `/app` | Dashboard (after login / onboard) |
 | `/app/buckets` | List / create AI Buckets |
 | `/app/buckets/:id` | Notes · Access (links out to Chat / PPT) |
+| `/app/courses` | Short courses: AI drafts lessons from notes, teacher edits + publishes; students follow a lesson path (XP, streaks, badges) |
 | `/app/chat` | Chat with history (pick AI Bucket) |
 | `/app/ppt` | Create PPT preview + download |
 | `/app/mock-tests` | Mock tests — generate, assign, take, scores |

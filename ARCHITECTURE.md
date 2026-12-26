@@ -77,6 +77,7 @@ Retrieval uses PageIndex tree-search when trees include node text; otherwise emb
 | `analytics` | Per-topic accuracy from mock tests, quick checks, and flashcards; class heatmap; remediation tests |
 | `school_ops` | Attendance (auto from lecture-room joins), parent accounts + portal |
 | `billing` | Plans (code-defined), Razorpay orders/webhook, usage metering + monthly AI quota |
+| `courses` | Short courses: AI-drafted lessons (explanation + quick questions + cards) from a bucket's notes, teacher edit/publish, student lesson path with XP, streaks, completion badges; per-course locked/open order and playful/minimal style |
 
 Decisions:
 

@@ -18,6 +18,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Presentation,
+  Route,
   Settings2,
   Users,
   Video,
@@ -45,6 +46,7 @@ type NavItem = {
 
 const nav: NavItem[] = [
   { to: "/app", end: true, label: "Home", icon: LayoutDashboard },
+  { to: "/app/courses", end: false, label: "Courses", studentLabel: "My Courses", icon: Route },
   {
     to: "/app/buckets",
     end: false,

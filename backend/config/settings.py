@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "analytics",
     "school_ops",
     "billing",
+    "courses",
 ]
 
 MIDDLEWARE = [

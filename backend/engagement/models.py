@@ -31,6 +31,7 @@ class EngagementActivity(models.Model):
     KIND_LECTURE_JOIN = "lecture_join"
     KIND_FLASHCARD = "flashcard"
     KIND_HOMEWORK = "homework_submit"
+    KIND_COURSE_LESSON = "course_lesson"
     KIND_CHOICES = [
         (KIND_ASK, "Ask"),
         (KIND_MICRO_QUIZ, "Micro quiz"),
@@ -38,6 +39,7 @@ class EngagementActivity(models.Model):
         (KIND_LECTURE_JOIN, "Lecture join"),
         (KIND_FLASHCARD, "Flashcard review"),
         (KIND_HOMEWORK, "Homework submit"),
+        (KIND_COURSE_LESSON, "Course lesson"),
     ]
 
     school = models.ForeignKey(
