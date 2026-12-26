@@ -17,6 +17,7 @@ from rag_harness.context_builder import build_context
 from rag_harness.retriever import retrieve
 
 from ..models import ChatFeedback, Doubt, Flashcard, FlashcardDeck
+from config.queue import enqueue
 
 logger = logging.getLogger(__name__)
 
@@ -256,7 +257,7 @@ def publish_answer_as_note(doubt: Doubt, teacher: SchoolMembership) -> Document:
         kind=Document.KIND_NOTES,
     )
     try:
-        process_document.delay(document.id)
+        enqueue(process_document, document.id)
     except Exception:
         logger.exception("could not queue indexing for doubt answer doc=%s", document.id)
     return document

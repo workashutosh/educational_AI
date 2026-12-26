@@ -20,6 +20,7 @@ from .models import Document
 from .services import find_indexed_duplicate, human_error, sha256_of_file
 from .services.parse_service import parse_document
 from .services.indexing_service import index_document
+from config.queue import enqueue
 
 logger = logging.getLogger(__name__)
 
@@ -146,7 +147,7 @@ def process_document_sync(document_id: int) -> dict:
     try:
         from engagement.tasks import on_document_indexed
 
-        on_document_indexed.delay(document.pk)
+        enqueue(on_document_indexed, document.pk)
     except Exception:
         logger.exception("Failed to enqueue engagement.on_document_indexed")
     return {"ok": True, "status": Document.STATUS_INDEXED, "document_id": document.pk}

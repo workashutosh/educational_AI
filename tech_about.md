@@ -24,8 +24,7 @@ Every school is a tenant. Data and access are isolated by `school_id`. A user be
 | [`backend/`](backend/) | Django 5 + DRF API, Celery workers, ingestion/RAG logic |
 | [`frontend/`](frontend/) | Vite + React 19 + TypeScript SPA |
 | [`e2e/`](e2e/) | Playwright end-to-end tests |
-| [`docker-compose.yml`](docker-compose.yml) | Postgres 16 + Redis 7 for local/pilot |
-| [`dev.sh`](dev.sh) | One-command dev: Docker infra + Django + Celery + Vite |
+| [`dev.sh`](dev.sh) | One-command dev: checks Postgres/Redis services + Django + Celery + Vite |
 | [`QuestionPaper/`](QuestionPaper/) | Sample PDFs (not wired into runtime) |
 | [`backend/pageindex_repo/`](backend/pageindex_repo/) | Vendored PageIndex (optional tree enrichment) |
 
@@ -70,7 +69,7 @@ Every school is a tenant. Data and access are isolated by `school_id`. A user be
 
 ### Pilot hosting target
 
-Single VPS, Docker Compose for Postgres/Redis, Django + Celery on host or in containers, nginx for static/media. See [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`backend/deploy/README.md`](backend/deploy/README.md).
+Single VPS, Postgres/Redis as native services, Django + Celery on the host, nginx for static/media. See [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`backend/deploy/README.md`](backend/deploy/README.md).
 
 **Non-goals (pilot):** multi-region, S3 (interface-ready via `MEDIA_ROOT`), pgvector ANN, billing.
 
@@ -357,7 +356,7 @@ Copy [`backend/.env.example`](backend/.env.example) → `backend/.env`.
 
 ```bash
 # From repo root
-docker compose up -d          # Postgres + Redis
+brew services start postgresql@16 redis   # Postgres + Redis
 ./dev.sh                      # migrate + Django + Celery + Vite
 
 # Or manually:

@@ -4,15 +4,29 @@
 
 Preferred on this Mac for now: **Homebrew PostgreSQL 16/14 + Redis** (already used).
 
-On a real VPS, use Docker Compose from the **repo root**:
+On a real VPS, install them from the OS packages (no Docker):
 
 ```bash
-docker compose up -d
-# Postgres: education/education@localhost:5432/education_ai (tuned for ~2–4GB RAM)
-# Redis: localhost:6379
+sudo apt install postgresql-16 postgresql-16-pgvector redis-server
+sudo -u postgres createuser -P education && sudo -u postgres createdb -O education education_ai
 ```
 
-Init SQL is mounted from `backend/deploy/postgres/init.sql`.
+Postgres tuning for a ~2–4 GB RAM host (`postgresql.conf`); don't copy onto a large box:
+
+```
+shared_buffers = 128MB
+effective_cache_size = 512MB
+maintenance_work_mem = 64MB
+work_mem = 4MB
+max_connections = 50
+wal_buffers = 4MB
+checkpoint_completion_target = 0.9
+random_page_cost = 1.1
+log_min_duration_statement = 1000
+```
+
+Redis: enable snapshotting with `save 60 1` in `redis.conf`.
+Migration `ingestion.0007` creates the `vector` extension itself when pgvector is installed.
 
 ## App bring-up
 

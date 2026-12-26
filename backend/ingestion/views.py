@@ -73,6 +73,7 @@ from .services.pptx_service import (
 )
 from .services.retrieval_service import search_bucket
 from .tasks import process_document
+from config.queue import enqueue
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -220,7 +221,7 @@ class DocumentListCreateView(APIView):
                 status=status.HTTP_201_CREATED,
             )
 
-        process_document.delay(document.id)
+        enqueue(process_document, document.id)
         return Response(DocumentSerializer(document).data, status=status.HTTP_201_CREATED)
 
 

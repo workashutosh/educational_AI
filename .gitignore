@@ -39,7 +39,11 @@ classkit-deploy.tar.gz
 backend/pageindex_repo/**/__pycache__/
 backend/media/pageindex_workspace/
 
+# Model caches
+backend/.cache/
+
 # Celery
+backend/.celery/
 celerybeat-schedule
 celerybeat.pid
 

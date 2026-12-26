@@ -6,20 +6,23 @@ Monorepo for school-scoped teacher notes → parse → chunk → embed → RAG Q
 |------|--------|
 | [`backend/`](backend/) | Django + DRF + Postgres + Celery |
 | [`frontend/`](frontend/) | Vite + React + TypeScript + shadcn/ui |
-| [`docker-compose.yml`](docker-compose.yml) | Postgres + Redis (run from repo root) |
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for VPS / tenancy decisions and
 [API.md](API.md) for the API guide (mobile apps should use `/api/v1/`).
 
 ## Quick start
 
-### Infra (repo root)
+### Infra (Postgres + Redis, installed natively)
 
 ```bash
-docker compose up -d
-# Postgres: education/education@127.0.0.1:5432/education_ai
-# Redis: 127.0.0.1:6379
+brew install postgresql@16 pgvector redis
+brew services start postgresql@16 && brew services start redis
+createuser -s education && createdb -O education education_ai
+# Postgres: education@127.0.0.1:5432/education_ai   Redis: 127.0.0.1:6379
+# (Linux VPS: apt install postgresql postgresql-16-pgvector redis-server)
 ```
+
+`./dev.sh` (repo root) checks both services, runs migrations, and starts Django, Celery, and Vite.
 
 ### Backend
 
@@ -31,7 +34,7 @@ python manage.py migrate
 python manage.py seed_pilot
 python manage.py runserver
 # index uploads (macOS: use solo pool to avoid fork crashes)
-OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES celery -A config worker -l info --pool=solo
+OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES celery -A config worker -l info --pool=solo --without-gossip --without-mingle --without-heartbeat
 # digests, parent weekly email, subscription expiry
 celery -A config beat -l info
 # tests (no external services needed)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start Postgres/Redis (Docker), Django API, Celery worker, and Vite frontend.
+# Ensure Postgres/Redis (Homebrew services), then start Django API, Celery worker, and Vite frontend.
 # Usage (from repo root):  ./dev.sh
 set -euo pipefail
 
@@ -75,34 +75,29 @@ if [[ ! -d "$ROOT/frontend/node_modules" ]]; then
   (cd "$ROOT/frontend" && npm install)
 fi
 
-ensure_docker() {
-  if ! command -v docker >/dev/null 2>&1; then
-    echo "Warning: docker not found — ensure Postgres/Redis are already running."
+# Postgres + Redis run as Homebrew services (no Docker needed).
+ensure_service() {
+  local name="$1" check="$2"
+  if eval "$check" >/dev/null 2>&1; then
     return 0
   fi
-
-  if docker info >/dev/null 2>&1; then
-    return 0
+  if command -v brew >/dev/null 2>&1 && brew list --formula "$name" >/dev/null 2>&1; then
+    echo "Starting $name…"
+    brew services start "$name" >/dev/null
+    for _ in $(seq 1 20); do
+      eval "$check" >/dev/null 2>&1 && return 0
+      sleep 0.5
+    done
   fi
-
-  # Common on macOS: Docker CLI points at Colima, but Colima is stopped.
-  if command -v colima >/dev/null 2>&1; then
-    echo "Docker daemon not running — starting Colima…"
-    colima start
-    return 0
-  fi
-
-  echo "Docker daemon is not running."
-  echo "Start Docker Desktop, or Colima:  colima start"
-  echo "Then re-run:  ./dev.sh"
+  echo "$name is not reachable. Install/start it, e.g.:  brew install $name && brew services start $name"
   exit 1
 }
 
-ensure_docker
-
-if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-  echo "Starting Postgres + Redis…"
-  docker compose up -d
+PG_FORMULA="$(brew list --formula 2>/dev/null | grep -E '^postgresql(@[0-9]+)?$' | head -1 || true)"
+ensure_service "${PG_FORMULA:-postgresql@16}" "pg_isready -h 127.0.0.1 -p 5432"
+# Redis is only needed when the broker is Redis (local dev can use filesystem://).
+if ! grep -qE '^CELERY_BROKER_URL=filesystem://' "$ROOT/backend/.env"; then
+  ensure_service redis "redis-cli ping"
 fi
 
 # shellcheck disable=SC1091
@@ -123,7 +118,7 @@ echo "Starting Celery worker…"
 (
   cd "$ROOT/backend"
   export OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES
-  celery -A config worker -l info --pool=solo
+  celery -A config worker -l info --pool=solo --without-gossip --without-mingle --without-heartbeat
 ) &
 CELERY_PID=$!
 

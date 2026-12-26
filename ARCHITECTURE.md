@@ -4,7 +4,7 @@
 
 | Topic | Choice | Why |
 |-------|--------|-----|
-| Hosting | Single VPS + Docker Compose | 2 schools; simple ops; cheap |
+| Hosting | Single VPS, Postgres + Redis as native services | 2 schools; simple ops; cheap |
 | Database | **PostgreSQL 16** (required) | Concurrent uploads, durable chat, ready for pgvector later |
 | Cache/queue | Redis 7 | Celery broker + rate limits |
 | Files | **Local disk** under `backend/media/schools/...` | Enough for pilot; storage backend swappable to S3 later without model changes |
@@ -40,7 +40,7 @@ Uploads additionally require role ∈ {`admin`, `manager`, `teacher`}.
 ```text
 ┌─────────────────────────────────────────────┐
 │  VPS (e.g. 2–4 GB RAM)                      │
-│  docker compose:                            │
+│  system services (apt / brew):              │
 │    postgres  (tuned: low shared_buffers)    │
 │    redis                                        │
 │  host (or containers):                      │

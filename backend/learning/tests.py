@@ -119,14 +119,14 @@ class DoubtAndFeedbackTests(TestCase):
         tc = client_for(self.teacher)
         inbox = tc.get("/api/learning/doubts/?status=open").json()
         self.assertEqual((inbox["count"], inbox["open_count"]), (1, 1))
-        with mock.patch("ingestion.tasks.process_document.delay") as delay:
+        with mock.patch("learning.services.content.enqueue") as enqueue:
             res = tc.post(f"/api/learning/doubts/{doubt.id}/answer/", {"answer": "Rayleigh scattering.", "add_to_notes": True}, format="json")
         self.assertEqual(res.status_code, 200, res.content)
         doubt.refresh_from_db()
         self.assertEqual(doubt.status, "answered")
         doc = Document.objects.get(pk=doubt.published_document_id)
         self.assertEqual(doc.kind, "notes")
-        delay.assert_called_once_with(doc.id)
+        self.assertEqual(enqueue.call_args.args[1:], (doc.id,))
         seen = client_for(self.student).get(f"/api/learning/doubts/{doubt.id}/").json()
         self.assertIsNotNone(seen["student_seen_at"])
         other = make_member(self.school, "student")

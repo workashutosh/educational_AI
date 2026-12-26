@@ -140,7 +140,28 @@ CORS_ALLOW_ALL_ORIGINS = DEBUG
 # Celery (Redis broker — greenfield; no prior Celery config existed)
 # ---------------------------------------------------------------------------
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://localhost:6379/0")
-CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default="redis://localhost:6379/0")
+# Nothing reads task results — no result store, so no second Redis dependency.
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default=None)
+CELERY_TASK_IGNORE_RESULT = True
+# Fail fast when the broker is down; config.queue.enqueue then runs the task
+# in-process instead of the request hanging ~20 s and the job being lost.
+CELERY_BROKER_CONNECTION_TIMEOUT = 2
+CELERY_TASK_PUBLISH_RETRY_POLICY = {
+    "max_retries": 1,
+    "interval_start": 0,
+    "interval_step": 0.5,
+    "interval_max": 0.5,
+}
+# Local dev without Redis: CELERY_BROKER_URL=filesystem:// (queue lives on disk).
+if CELERY_BROKER_URL.startswith("filesystem://"):
+    _celery_queue_dir = BASE_DIR / ".celery" / "queue"
+    _celery_queue_dir.mkdir(parents=True, exist_ok=True)
+    CELERY_BROKER_TRANSPORT_OPTIONS = {
+        "data_folder_in": str(_celery_queue_dir),
+        "data_folder_out": str(_celery_queue_dir),
+        "store_processed": False,
+        "control_folder": str(BASE_DIR / ".celery" / "control"),
+    }
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
@@ -189,6 +210,8 @@ if GEMINI_API_KEY:
 # indexing,retrieval}_service.py) — it must never depend on anyone's quota.
 # ---------------------------------------------------------------------------
 EMBEDDING_MODEL = env("EMBEDDING_MODEL", default="BAAI/bge-small-en-v1.5")
+# Persistent model cache (fastembed defaults to the OS temp dir, which macOS purges).
+EMBEDDING_CACHE_DIR = BASE_DIR / env("EMBEDDING_CACHE_DIR", default=".cache/fastembed")
 CHUNK_MAX_CHARS = env.int("CHUNK_MAX_CHARS", default=3200)
 CHUNK_OVERLAP_CHARS = env.int("CHUNK_OVERLAP_CHARS", default=640)
 # Cosine similarity floor after quality demotion; below this → no LLM call

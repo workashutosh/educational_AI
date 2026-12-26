@@ -44,6 +44,7 @@ from .services.bank import (
 )
 from .services.papers import create_paper, paper_to_mock_test, refill_section, swap_item
 from .services.tagging import suggest_topic, sync_topics_from_notes
+from config.queue import enqueue
 
 logger = logging.getLogger(__name__)
 
@@ -413,7 +414,7 @@ class ImportDocumentView(APIView):
             created_by=request.member,
         )
         try:
-            import_document_task.delay(job.id)
+            enqueue(import_document_task, job.id)
         except Exception:
             logger.warning("Celery unavailable; importing inline job=%s", job.id)
             run_import_job(job.id)

@@ -36,6 +36,7 @@ from .services import (
     release_attempt_with_email,
     submit_and_grade,
 )
+from config.queue import enqueue
 
 # Grace period after ends_at before rejecting late submits
 logger = logging.getLogger(__name__)
@@ -63,7 +64,7 @@ def _queue_bank_sync(test_id: int) -> None:
     try:
         from question_bank.tasks import sync_mock_test_task
 
-        sync_mock_test_task.delay(test_id)
+        enqueue(sync_mock_test_task, test_id)
     except Exception:
         logger.exception("Could not queue question-bank sync for mock %s", test_id)
 

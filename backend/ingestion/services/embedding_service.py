@@ -38,7 +38,8 @@ def _get_engine():
         from fastembed import TextEmbedding
 
         logger.info("Loading embedding model %s (first call only)…", name)
-        _engine = TextEmbedding(model_name=name)
+        cache_dir = getattr(settings, "EMBEDDING_CACHE_DIR", None)
+        _engine = TextEmbedding(model_name=name, cache_dir=str(cache_dir) if cache_dir else None)
         _engine_model_name = name
         return _engine
 

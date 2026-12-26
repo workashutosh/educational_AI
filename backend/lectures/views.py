@@ -34,6 +34,7 @@ from .services import (
     teams_configured,
     user_facing_teams_error,
 )
+from config.queue import enqueue
 
 logger = logging.getLogger(__name__)
 
@@ -383,7 +384,7 @@ class LectureEndView(APIView):
         try:
             from engagement.tasks import on_lecture_ended
 
-            on_lecture_ended.delay(lecture.pk)
+            enqueue(on_lecture_ended, lecture.pk)
         except Exception:
             pass
         return Response(_lecture_payload(lecture, member))
@@ -507,7 +508,7 @@ class LectureRecordingListCreateView(APIView):
             language=normalize_language(language) if language else "",
         )
         try:
-            process_recording_task.delay(rec.id)
+            enqueue(process_recording_task, rec.id)
         except Exception:
             logger.warning("Celery unavailable; processing recording inline id=%s", rec.id)
             process_recording(rec.id)

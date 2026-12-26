@@ -30,6 +30,7 @@ from .services import (
     student_status,
     submit,
 )
+from config.queue import enqueue
 
 logger = logging.getLogger(__name__)
 
@@ -127,7 +128,7 @@ def _queue_grading(sub: Submission) -> None:
     from .tasks import grade_submission, grade_submission_task
 
     try:
-        grade_submission_task.delay(sub.id)
+        enqueue(grade_submission_task, sub.id)
     except Exception:
         logger.warning("Celery unavailable; grading inline sub=%s", sub.id)
         grade_submission(sub.id)
