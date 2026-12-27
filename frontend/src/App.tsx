@@ -1,42 +1,54 @@
+import { lazy, Suspense, type ComponentType } from "react"
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
 
 import { AppLayout } from "@/components/app/AppLayout"
 import { CanCreateStudents, ManagerOrAdmin, StaffOnly } from "@/components/app/RoleGate"
 import { AuthProvider, useAuth } from "@/lib/auth"
-import { BucketDetailPage } from "@/pages/app/BucketDetailPage"
-import { BucketsPage } from "@/pages/app/BucketsPage"
-import { ChatPage } from "@/pages/app/ChatPage"
-import { CourseDetailPage } from "@/pages/app/CourseDetailPage"
-import { CoursesPage } from "@/pages/app/CoursesPage"
-import { LessonPage } from "@/pages/app/LessonPage"
-import { CreatePptPage } from "@/pages/app/CreatePptPage"
-import { DashboardPage } from "@/pages/app/Dashboard"
-import { LectureRoomPage } from "@/pages/app/LectureRoomPage"
-import { LecturesPage } from "@/pages/app/LecturesPage"
-import { SettingsPage } from "@/pages/app/SettingsPage"
-import { MicroQuizTakePage } from "@/pages/app/MicroQuizTakePage"
-import { MockTestCreatePage } from "@/pages/app/MockTestCreatePage"
-import { MockTestDetailPage } from "@/pages/app/MockTestDetailPage"
-import { MockTestsPage } from "@/pages/app/MockTestsPage"
-import { MockTestStudentResultPage } from "@/pages/app/MockTestStudentResultPage"
-import { MockTestTakePage } from "@/pages/app/MockTestTakePage"
-import { MembersPage } from "@/pages/app/MembersPage"
-import { StudentsPage } from "@/pages/app/StudentsPage"
-import { BillingPage } from "@/pages/app/BillingPage"
-import { DoubtsPage } from "@/pages/app/DoubtsPage"
-import { FlashcardStudyPage, FlashcardsPage } from "@/pages/app/FlashcardsPage"
-import { HomeworkDetailPage } from "@/pages/app/HomeworkDetailPage"
-import { HomeworkPage } from "@/pages/app/HomeworkPage"
-import { InsightsPage } from "@/pages/app/InsightsPage"
-import { PaperDetailPage } from "@/pages/app/PaperDetailPage"
-import { PapersPage } from "@/pages/app/PapersPage"
-import { ParentsPage } from "@/pages/app/ParentsPage"
-import { QuestionBankPage } from "@/pages/app/QuestionBankPage"
-import { ParentHomePage } from "@/pages/parent/ParentHomePage"
-import { JoinPage } from "@/pages/Join"
 import { LandingPage } from "@/pages/Landing"
 import { LoginPage } from "@/pages/Login"
-import { OnboardPage } from "@/pages/Onboard"
+
+// Pages load on demand so the first visit only downloads the shell it needs.
+function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+  return lazy(() => load().then((m) => ({ default: m[name] })))
+}
+
+const BucketDetailPage = page(() => import("@/pages/app/BucketDetailPage"), "BucketDetailPage")
+const BucketsPage = page(() => import("@/pages/app/BucketsPage"), "BucketsPage")
+const ChatPage = page(() => import("@/pages/app/ChatPage"), "ChatPage")
+const CourseDetailPage = page(() => import("@/pages/app/CourseDetailPage"), "CourseDetailPage")
+const CoursesPage = page(() => import("@/pages/app/CoursesPage"), "CoursesPage")
+const LessonPage = page(() => import("@/pages/app/LessonPage"), "LessonPage")
+const CreatePptPage = page(() => import("@/pages/app/CreatePptPage"), "CreatePptPage")
+const DashboardPage = page(() => import("@/pages/app/Dashboard"), "DashboardPage")
+const LectureRoomPage = page(() => import("@/pages/app/LectureRoomPage"), "LectureRoomPage")
+const LecturesPage = page(() => import("@/pages/app/LecturesPage"), "LecturesPage")
+const SettingsPage = page(() => import("@/pages/app/SettingsPage"), "SettingsPage")
+const MicroQuizTakePage = page(() => import("@/pages/app/MicroQuizTakePage"), "MicroQuizTakePage")
+const MockTestCreatePage = page(() => import("@/pages/app/MockTestCreatePage"), "MockTestCreatePage")
+const MockTestDetailPage = page(() => import("@/pages/app/MockTestDetailPage"), "MockTestDetailPage")
+const MockTestsPage = page(() => import("@/pages/app/MockTestsPage"), "MockTestsPage")
+const MockTestStudentResultPage = page(() => import("@/pages/app/MockTestStudentResultPage"), "MockTestStudentResultPage")
+const MockTestTakePage = page(() => import("@/pages/app/MockTestTakePage"), "MockTestTakePage")
+const MembersPage = page(() => import("@/pages/app/MembersPage"), "MembersPage")
+const StudentsPage = page(() => import("@/pages/app/StudentsPage"), "StudentsPage")
+const BillingPage = page(() => import("@/pages/app/BillingPage"), "BillingPage")
+const DoubtsPage = page(() => import("@/pages/app/DoubtsPage"), "DoubtsPage")
+const FlashcardStudyPage = page(() => import("@/pages/app/FlashcardsPage"), "FlashcardStudyPage")
+const FlashcardsPage = page(() => import("@/pages/app/FlashcardsPage"), "FlashcardsPage")
+const HomeworkDetailPage = page(() => import("@/pages/app/HomeworkDetailPage"), "HomeworkDetailPage")
+const HomeworkPage = page(() => import("@/pages/app/HomeworkPage"), "HomeworkPage")
+const InsightsPage = page(() => import("@/pages/app/InsightsPage"), "InsightsPage")
+const PaperDetailPage = page(() => import("@/pages/app/PaperDetailPage"), "PaperDetailPage")
+const PapersPage = page(() => import("@/pages/app/PapersPage"), "PapersPage")
+const ParentsPage = page(() => import("@/pages/app/ParentsPage"), "ParentsPage")
+const QuestionBankPage = page(() => import("@/pages/app/QuestionBankPage"), "QuestionBankPage")
+const ParentHomePage = page(() => import("@/pages/parent/ParentHomePage"), "ParentHomePage")
+const JoinPage = page(() => import("@/pages/Join"), "JoinPage")
+const OnboardPage = page(() => import("@/pages/Onboard"), "OnboardPage")
+
+function PageFallback() {
+  return <div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground">Loading…</div>
+}
 
 function ProtectedShell() {
   const { session, loading } = useAuth()
@@ -71,6 +83,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -195,6 +208,7 @@ export default function App() {
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   )

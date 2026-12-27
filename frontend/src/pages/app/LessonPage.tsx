@@ -341,16 +341,17 @@ function CardsRecap({ cards, onDone }: { cards: StaffLesson["cards"]; onDone: ()
 
 function DoneScreen({ result, playful, onRetry, onNext }: { result: Result; playful: boolean; onRetry: () => void; onNext: () => void }) {
   const perfect = result.total > 0 && result.correct === result.total
+  const low = result.total > 0 && result.correct / result.total < 0.5 && !result.course_completed
   return (
     <div className={cn("relative overflow-hidden rounded-3xl border border-border/80 p-8 text-center", playful ? "bg-gradient-to-br from-amber-50 via-white to-brand-soft" : "bg-white/90")}>
-      {playful ? <Confetti /> : null}
+      {playful && !low ? <Confetti /> : null}
       <div className="relative">
-        <p className="text-5xl">{playful ? (result.course_completed ? "🏆" : perfect ? "🌟" : "🎉") : ""}</p>
+        <p className="text-5xl">{playful ? (result.course_completed ? "🏆" : perfect ? "🌟" : low ? "💪" : "🎉") : ""}</p>
         <h2 className="mt-2 font-display text-2xl">
-          {result.course_completed ? "Course complete!" : perfect ? (playful ? "Perfect score!" : "All correct") : "Lesson complete"}
+          {result.course_completed ? "Course complete!" : perfect ? (playful ? "Perfect score!" : "All correct") : low ? "Good effort!" : "Lesson complete"}
         </h2>
         <p className="mt-1 text-muted-foreground">
-          {result.correct}/{result.total} correct
+          {result.correct}/{result.total} correct{low ? ". Another go will lock it in." : ""}
         </p>
         {playful ? (
           <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm">
@@ -362,11 +363,11 @@ function DoneScreen({ result, playful, onRetry, onNext }: { result: Result; play
         ) : null}
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           {!perfect ? (
-            <Button variant="outline" onClick={onRetry}>
+            <Button variant={low ? "default" : "outline"} onClick={onRetry}>
               <RotateCcw className="size-4" /> Try again
             </Button>
           ) : null}
-          <Button onClick={onNext}>
+          <Button variant={low ? "outline" : "default"} onClick={onNext}>
             {result.next_lesson_id ? "Next lesson" : "Back to course"} <ArrowRight className="size-4" />
           </Button>
         </div>

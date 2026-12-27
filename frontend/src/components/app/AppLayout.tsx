@@ -14,6 +14,8 @@ import {
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  Menu,
+  X,
   MessageSquareText,
   PanelLeftClose,
   PanelLeftOpen,
@@ -27,6 +29,7 @@ import {
 
 import { BrandLogo } from "@/components/BrandLogo"
 import { Button } from "@/components/ui/button"
+import { InstallAppButton } from "@/components/app/InstallAppButton"
 import { NotificationBell } from "@/components/app/NotificationBell"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/auth"
@@ -253,6 +256,9 @@ export function AppLayout() {
               <span className="text-foreground/80">{session?.membership?.role_display}</span>
             </p>
           ) : null}
+          <div className={cn(collapsed && "flex justify-center")}>
+            <InstallAppButton collapsed={collapsed} />
+          </div>
           <Button
             variant="outline"
             size={collapsed ? "icon" : "default"}
@@ -269,29 +275,11 @@ export function AppLayout() {
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-white/70 px-3 py-2.5 md:hidden">
-          <BrandLogo to={false} size={26} wordmarkClassName="text-base text-brand" />
-          <div className="flex items-center gap-1">
-            <NotificationBell />
-            <div className="flex gap-0.5 overflow-x-auto">
-              {items.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    cn(
-                      "rounded-lg p-2",
-                      isActive ? "bg-brand-soft text-brand" : "text-muted-foreground",
-                    )
-                  }
-                  title={item.label}
-                >
-                  <item.icon className="size-4" />
-                </NavLink>
-              ))}
-            </div>
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-white/80 px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur md:hidden">
+          <div className="min-w-0">
+            <BrandLogo to={false} size={26} wordmarkClassName="text-base text-brand" />
           </div>
+          <NotificationBell />
         </header>
         <main
           className={cn(
@@ -304,7 +292,106 @@ export function AppLayout() {
         >
           <Outlet />
         </main>
+        <MobileTabBar
+          items={items}
+          onSignOut={() => void logout().then(() => navigate("/login"))}
+          userLabel={session?.user.email || session?.user.username || ""}
+          roleLabel={session?.membership?.role_display || ""}
+          schoolName={school?.name || ""}
+        />
       </div>
     </div>
+  )
+}
+
+/** Phones: four primary tabs + a "More" sheet (every page, install, sign out). */
+const PRIMARY_TABS = ["/app", "/app/courses", "/app/chat", "/app/flashcards", "/app/mock-tests", "/app/buckets"]
+
+function MobileTabBar({
+  items,
+  onSignOut,
+  userLabel,
+  roleLabel,
+  schoolName,
+}: {
+  items: (NavItem & { label: string })[]
+  onSignOut: () => void
+  userLabel: string
+  roleLabel: string
+  schoolName: string
+}) {
+  const [open, setOpen] = useState(false)
+  const location = useLocation()
+  useEffect(() => setOpen(false), [location.pathname])
+  const primary = PRIMARY_TABS.map((to) => items.find((i) => i.to === to)).filter(Boolean).slice(0, 4) as typeof items
+  const rest = items.filter((i) => !primary.includes(i))
+  const moreActive = rest.some((i) => location.pathname.startsWith(i.to))
+
+  const tab = "flex flex-1 flex-col items-center gap-0.5 py-1.5 text-[10px] font-medium"
+  return (
+    <>
+      {open ? (
+        <div className="fixed inset-0 z-40 bg-black/30 md:hidden" onClick={() => setOpen(false)}>
+          <div
+            className="absolute inset-x-0 bottom-0 max-h-[80svh] overflow-y-auto rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{userLabel}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {roleLabel}
+                  {schoolName ? ` · ${schoolName}` : ""}
+                </p>
+              </div>
+              <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Close menu">
+                <X className="size-4" />
+              </Button>
+            </div>
+            <nav className="grid grid-cols-3 gap-2">
+              {rest.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    cn(
+                      "flex flex-col items-center gap-1.5 rounded-2xl border p-3 text-center text-xs font-medium",
+                      isActive ? "border-brand bg-brand-soft text-brand" : "border-border/70 text-foreground/80",
+                    )
+                  }
+                >
+                  <item.icon className="size-5" />
+                  {item.label}
+                </NavLink>
+              ))}
+            </nav>
+            <div className="mt-4 space-y-2 border-t border-border/70 pt-3">
+              <InstallAppButton />
+              <Button variant="outline" className="w-full justify-start gap-2" onClick={onSignOut}>
+                <LogOut className="size-4" /> Sign out
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      <nav className="flex shrink-0 border-t border-border/80 bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        {primary.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            className={({ isActive }) => cn(tab, isActive ? "text-brand" : "text-muted-foreground")}
+          >
+            <item.icon className="size-5" />
+            <span className="max-w-full truncate px-0.5">{item.label}</span>
+          </NavLink>
+        ))}
+        <button type="button" onClick={() => setOpen(true)} className={cn(tab, moreActive || open ? "text-brand" : "text-muted-foreground")}>
+          <Menu className="size-5" />
+          More
+        </button>
+      </nav>
+    </>
   )
 }
