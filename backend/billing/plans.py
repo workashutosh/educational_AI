@@ -53,7 +53,7 @@ def all_plans() -> list[Plan]:
             max_users=FREE_TRIAL_MAX_USERS,
             max_managers=1,
             monthly_ai_tokens=2_000_000,
-            features=["AI chat", "Mock tests", "Presentations", "Question bank"],
+            features=["Courses & exam prep kits", "AI tutor on your notes", "Mock tests", "Presentations", "Question bank"],
         ),
         Plan(
             code=PLAN_STANDARD,
