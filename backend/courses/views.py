@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
@@ -52,6 +53,10 @@ def _course_row(course: Course, member, *, lesson_count: int, done: int = 0, xp:
         "bucket": {"id": course.bucket_id, "name": course.bucket.name},
         "status": course.status,
         "style": course.style,
+        "kind": course.kind,
+        "exam_date": course.exam_date,
+        "days_to_exam": (course.exam_date - timezone.localdate()).days if course.exam_date else None,
+        "show_leaderboard": course.show_leaderboard,
         "locked_path": course.locked_path,
         "lesson_count": lesson_count,
         "created_at": course.created_at,
@@ -148,6 +153,9 @@ class CourseListCreateView(APIView):
             lesson_count=vd["lesson_count"],
             locked_path=vd["locked_path"],
             style=vd["style"],
+            kind=vd["kind"],
+            exam_date=vd["exam_date"],
+            show_leaderboard=vd["show_leaderboard"],
             progress_message="Queued…",
         )
         enqueue(generate_course_task, course.id)
@@ -277,6 +285,45 @@ class CourseProgressView(APIView):
             key=lambda r: (-r["lessons_done"], r["name"].lower()),
         )
         return Response({"lesson_count": total, "students": rows})
+
+
+class CourseLeaderboardView(APIView):
+    """GET — XP ranking for one course. Students see ranks only (their own row named)."""
+
+    permission_classes = [IsSchoolMember]
+
+    def get(self, request, pk):
+        member = request.member
+        course = _course_for(member, pk)
+        staff = is_staff(member)
+        if not staff and not course.show_leaderboard:
+            raise PermissionDenied("The leaderboard is off for this course.")
+        rows = list(
+            LessonProgress.objects.filter(lesson__course=course, member__is_active=True)
+            .values("member_id")
+            .annotate(xp=Sum("xp_earned"), lessons=Count("id"))
+            .order_by("-xp", "-lessons", "member_id")[:50]
+        )
+        names = {}
+        if staff:
+            names = {
+                m.id: display_name(m)
+                for m in course.bucket.school.memberships.filter(id__in=[r["member_id"] for r in rows]).select_related("user")
+            }
+        out, mine = [], None
+        for i, r in enumerate(rows, start=1):
+            is_you = r["member_id"] == member.id
+            row = {
+                "rank": i,
+                "xp": r["xp"] or 0,
+                "lessons_done": r["lessons"],
+                "is_you": is_you,
+                "display_name": names.get(r["member_id"]) if staff else ("You" if is_you else f"#{i}"),
+            }
+            out.append(row)
+            if is_you:
+                mine = row
+        return Response({"enabled": course.show_leaderboard, "rows": out[:10], "you": mine})
 
 
 class LessonDetailView(APIView):

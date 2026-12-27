@@ -6,7 +6,7 @@ import { BucketSelect, EmptyState, ErrorText, Field, Loading, PageHeader, Pill, 
 import { Button } from "@/components/ui/button"
 import { api, errorMessage } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
-import { useRole } from "@/lib/features"
+import { examLabel, useRole } from "@/lib/features"
 import { cn } from "@/lib/utils"
 
 export type CourseStyle = "playful" | "minimal"
@@ -18,6 +18,10 @@ export type CourseRow = {
   bucket: { id: number; name: string }
   status: "generating" | "draft" | "published" | "failed"
   style: CourseStyle
+  kind: "course" | "prep_kit"
+  exam_date: string | null
+  days_to_exam: number | null
+  show_leaderboard: boolean
   locked_path: boolean
   lesson_count: number
   progress_message?: string
@@ -148,8 +152,15 @@ function CourseCard({ course: c, staff }: { course: CourseRow; staff: boolean })
         ) : null}
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
+        {c.kind === "prep_kit" ? "Prep kit · " : ""}
         {c.bucket.name} · {c.lesson_count} lessons{c.locked_path ? " · step by step" : ""}
       </p>
+      {c.kind === "prep_kit" && c.days_to_exam != null ? (
+        <p className={cn("mt-2 inline-flex w-fit rounded-full px-2 py-0.5 text-xs font-medium", c.days_to_exam <= 7 && c.days_to_exam >= 0 ? "bg-red-50 text-red-700" : "bg-sky-50 text-sky-800")}>
+          {playful ? "⏰ " : ""}
+          {examLabel(c.days_to_exam)}
+        </p>
+      ) : null}
       {c.description ? <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{c.description}</p> : null}
       <div className="mt-auto pt-3">
         {staff ? (
@@ -187,6 +198,9 @@ function CreateCourse({ onCreated }: { onCreated: () => void }) {
   const [lessons, setLessons] = useState(5)
   const [locked, setLocked] = useState(true)
   const [style, setStyle] = useState<CourseStyle>("playful")
+  const [kind, setKind] = useState<"course" | "prep_kit">("course")
+  const [examDate, setExamDate] = useState("")
+  const [leaderboard, setLeaderboard] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -197,7 +211,17 @@ function CreateCourse({ onCreated }: { onCreated: () => void }) {
     try {
       const course = await api<CourseRow>("/api/courses/", {
         method: "POST",
-        body: JSON.stringify({ bucket_id: bucketId, prompt, title, lesson_count: lessons, locked_path: locked, style }),
+        body: JSON.stringify({
+          bucket_id: bucketId,
+          prompt,
+          title,
+          lesson_count: lessons,
+          locked_path: locked,
+          style,
+          kind,
+          exam_date: kind === "prep_kit" && examDate ? examDate : null,
+          show_leaderboard: leaderboard,
+        }),
       })
       onCreated()
       navigate(`/app/courses/${course.id}`)
@@ -211,6 +235,19 @@ function CreateCourse({ onCreated }: { onCreated: () => void }) {
   return (
     <Section title="Create a course with AI" description="Lessons are written only from the notes in the AI Bucket. You can edit everything before students see it.">
       <div className="grid gap-4 md:grid-cols-2">
+        <div className="md:col-span-2">
+          <Field label="What are you making?">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <StyleOption active={kind === "course"} onClick={() => setKind("course")} title="Short course" text="Learn a chapter or topic step by step." />
+              <StyleOption active={kind === "prep_kit"} onClick={() => { setKind("prep_kit"); setLocked(false) }} title="Exam prep kit" text="Revision lessons with exam-style questions and a countdown." />
+            </div>
+          </Field>
+        </div>
+        {kind === "prep_kit" ? (
+          <Field label="Exam date" hint="Students see a countdown.">
+            <TextInput type="date" value={examDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setExamDate(e.target.value)} />
+          </Field>
+        ) : null}
         <Field label="AI Bucket">
           <BucketSelect value={bucketId} onChange={setBucketId} />
         </Field>
@@ -237,6 +274,12 @@ function CreateCourse({ onCreated }: { onCreated: () => void }) {
             <option value="open">Open: any order (good for revision)</option>
           </Select>
         </Field>
+        <Field label="Class leaderboard">
+          <Select value={leaderboard ? "on" : "off"} onChange={(e) => setLeaderboard(e.target.value === "on")}>
+            <option value="off">Off</option>
+            <option value="on">On: students see XP ranks (no names)</option>
+          </Select>
+        </Field>
         <div className="md:col-span-2">
           <Field label="Look and feel for students">
             <div className="grid gap-2 sm:grid-cols-2">
@@ -248,7 +291,7 @@ function CreateCourse({ onCreated }: { onCreated: () => void }) {
       </div>
       <ErrorText>{error}</ErrorText>
       <Button onClick={() => void submit()} disabled={busy || !bucketId}>
-        {busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} Draft course
+        {busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} {kind === "prep_kit" ? "Draft prep kit" : "Draft course"}
       </Button>
     </Section>
   )

@@ -51,3 +51,12 @@ export function useRole() {
     isAdmin: role === "admin",
   }
 }
+
+/** Countdown text for prep kits (days until the exam). */
+export function examLabel(days: number | null | undefined): string {
+  if (days == null) return ""
+  if (days < 0) return "Exam passed"
+  if (days === 0) return "Exam today"
+  if (days === 1) return "Exam tomorrow"
+  return `Exam in ${days} days`
+}

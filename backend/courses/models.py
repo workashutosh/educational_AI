@@ -22,6 +22,10 @@ class Course(models.Model):
         (STATUS_FAILED, "Failed"),
     ]
 
+    KIND_COURSE = "course"
+    KIND_PREP_KIT = "prep_kit"
+    KIND_CHOICES = [(KIND_COURSE, "Course"), (KIND_PREP_KIT, "Prep kit")]
+
     STYLE_PLAYFUL = "playful"
     STYLE_MINIMAL = "minimal"
     STYLE_CHOICES = [(STYLE_PLAYFUL, "Playful"), (STYLE_MINIMAL, "Minimal")]
@@ -39,6 +43,9 @@ class Course(models.Model):
         default=True, help_text="Students must finish lessons in order."
     )
     style = models.CharField(max_length=16, choices=STYLE_CHOICES, default=STYLE_PLAYFUL)
+    kind = models.CharField(max_length=16, choices=KIND_CHOICES, default=KIND_COURSE)
+    exam_date = models.DateField(null=True, blank=True, help_text="Prep kits: the exam this kit prepares for.")
+    show_leaderboard = models.BooleanField(default=False, help_text="Students see an XP ranking (ranks only, no names).")
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_GENERATING)
     progress_message = models.CharField(max_length=200, blank=True, default="")
     error_message = models.TextField(blank=True, default="")

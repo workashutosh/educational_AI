@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Send,
   Trash2,
+  Trophy,
   Undo2,
 } from "lucide-react"
 
@@ -22,6 +23,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { api, errorMessage } from "@/lib/api"
 import { useRole } from "@/lib/features"
 import { cn } from "@/lib/utils"
+import { examLabel } from "@/lib/features"
 import { StyleOption, type CourseRow } from "@/pages/app/CoursesPage"
 
 export type LessonQuestion = { id?: number; prompt: string; options: string[]; correct_index?: number; explanation?: string }
@@ -108,7 +110,18 @@ function StudentPath({ course }: { course: StudentCourse }) {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div className={cn("rounded-3xl border border-border/80 p-6", playful ? "bg-gradient-to-br from-brand-soft to-amber-50" : "bg-white/80")}>
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">{course.bucket.name}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">
+            {course.kind === "prep_kit" ? "Exam prep · " : ""}
+            {course.bucket.name}
+          </p>
+          {course.kind === "prep_kit" && course.days_to_exam != null ? (
+            <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", course.days_to_exam <= 7 && course.days_to_exam >= 0 ? "bg-red-100 text-red-700" : "bg-white/80 text-sky-800")}>
+              {playful ? "⏰ " : ""}
+              {examLabel(course.days_to_exam)}
+            </span>
+          ) : null}
+        </div>
         <h1 className="mt-1 font-display text-3xl tracking-tight">{course.title}</h1>
         {course.description ? <p className="mt-2 text-muted-foreground">{course.description}</p> : null}
         <div className="mt-4 h-3 overflow-hidden rounded-full bg-white/80">
@@ -138,7 +151,42 @@ function StudentPath({ course }: { course: StudentCourse }) {
           </li>
         ))}
       </ol>
+
+      {course.show_leaderboard ? <Leaderboard courseId={course.id} playful={playful} /> : null}
     </div>
+  )
+}
+
+type BoardRow = { rank: number; xp: number; lessons_done: number; is_you: boolean; display_name: string }
+
+function Leaderboard({ courseId, playful }: { courseId: number; playful: boolean }) {
+  const [data, setData] = useState<{ rows: BoardRow[]; you: BoardRow | null } | null>(null)
+  useEffect(() => {
+    void api<{ rows: BoardRow[]; you: BoardRow | null }>(`/api/courses/${courseId}/leaderboard/`).then(setData).catch(() => setData(null))
+  }, [courseId])
+  if (!data) return null
+  const medal = (r: number) => (playful ? ["🥇", "🥈", "🥉"][r - 1] : null) ?? `#${r}`
+  return (
+    <Section title={<span className="flex items-center gap-2"><Trophy className="size-4 text-amber-500" /> Class leaderboard</span>} description="Ranked by XP in this course. Other students stay anonymous.">
+      {!data.rows.length ? (
+        <p className="text-sm text-muted-foreground">No one has finished a lesson yet. Be the first!</p>
+      ) : (
+        <ol className="space-y-1.5">
+          {data.rows.map((r) => (
+            <li key={r.rank} className={cn("flex items-center justify-between rounded-xl px-3 py-2 text-sm", r.is_you ? "bg-brand-soft font-medium text-brand" : "bg-muted/40")}>
+              <span className="flex items-center gap-3">
+                <span className="w-7 text-center">{medal(r.rank)}</span>
+                {r.is_you ? "You" : `Student ${r.display_name}`}
+              </span>
+              <span className="tabular-nums">{playful ? `⚡ ${r.xp} XP` : `${r.lessons_done} lessons`}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {data.you && data.you.rank > data.rows.length ? (
+        <p className="text-sm text-muted-foreground">You're #{data.you.rank} with {data.you.xp} XP. Keep going!</p>
+      ) : null}
+    </Section>
   )
 }
 
@@ -225,7 +273,10 @@ function StaffEditor({ course, reload }: { course: StaffCourse; reload: () => Pr
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <Pill tone={course.status === "published" ? "green" : course.status === "failed" ? "red" : "amber"}>{course.status}</Pill>
-            <span className="text-xs text-muted-foreground">{course.bucket.name}</span>
+            <span className="text-xs text-muted-foreground">
+              {course.kind === "prep_kit" ? "Prep kit · " : ""}
+              {course.bucket.name}
+            </span>
           </div>
           <EditableTitle value={course.title} onSave={(title) => void patchCourse({ title })} />
           <p className="text-sm text-muted-foreground">{course.description}</p>
@@ -271,6 +322,17 @@ function StaffEditor({ course, reload }: { course: StaffCourse; reload: () => Pr
               <option value="open">Open: any order</option>
             </Select>
           </Field>
+          <Field label="Class leaderboard">
+            <Select value={course.show_leaderboard ? "on" : "off"} onChange={(e) => void patchCourse({ show_leaderboard: e.target.value === "on" })}>
+              <option value="off">Off</option>
+              <option value="on">On: students see XP ranks (no names)</option>
+            </Select>
+          </Field>
+          {course.kind === "prep_kit" ? (
+            <Field label="Exam date" hint={examLabel(course.days_to_exam) || "No date set"}>
+              <TextInput type="date" value={course.exam_date || ""} onChange={(e) => void patchCourse({ exam_date: e.target.value || null })} />
+            </Field>
+          ) : null}
           <Field label="Look and feel">
             <div className="grid grid-cols-2 gap-2">
               <StyleOption active={course.style === "playful"} onClick={() => void patchCourse({ style: "playful" })} title="Playful 🎉" text="XP, streaks, badges" />

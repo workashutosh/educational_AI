@@ -1,6 +1,8 @@
 import { useEffect, useState, type ComponentType } from "react"
 import { Link } from "react-router-dom"
 import {
+  GraduationCap,
+  Route as RouteIcon,
   BookOpen,
   ClipboardList,
   Flame,
@@ -13,6 +15,8 @@ import { buttonVariants } from "@/components/ui/button"
 import { api } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import { cn } from "@/lib/utils"
+import { examLabel } from "@/lib/features"
+import type { CourseRow } from "@/pages/app/CoursesPage"
 import type { MockTestListItem } from "@/pages/app/MockTestsPage"
 
 type StudentSummary = {
@@ -117,7 +121,9 @@ function StudentDashboard() {
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <ContinueLearning />
+
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat
           label="Streak"
           value={loading ? "…" : `${streak}`}
@@ -350,7 +356,7 @@ function StaffDashboard() {
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat
           label="Time saved"
           value={`~${hours}h`}
@@ -406,6 +412,12 @@ function StaffDashboard() {
       ) : null}
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <QuickCard
+          to="/app/courses"
+          icon={GraduationCap}
+          title="Courses"
+          body="Turn notes into bite-sized courses and exam prep kits for students."
+        />
         <QuickCard
           to="/app/buckets"
           icon={BookOpen}
@@ -538,6 +550,61 @@ function QuickCard({
       <Icon className="size-5 text-brand" />
       <h3 className="mt-3 font-medium">{title}</h3>
       <p className="mt-1 text-sm text-muted-foreground">{body}</p>
+    </Link>
+  )
+}
+
+/** Student home hero: resume the course in progress, or start the next one. */
+function ContinueLearning() {
+  const [courses, setCourses] = useState<CourseRow[] | null>(null)
+  useEffect(() => {
+    api<CourseRow[]>("/api/courses/").then(setCourses).catch(() => setCourses([]))
+  }, [])
+  if (!courses?.length) return null
+  const open = courses.filter((c) => !c.completed && c.lesson_count > 0)
+  const soonestExam = open
+    .filter((c) => c.kind === "prep_kit" && c.days_to_exam != null && c.days_to_exam >= 0)
+    .sort((a, b) => (a.days_to_exam ?? 0) - (b.days_to_exam ?? 0))[0]
+  const pick = soonestExam || open.find((c) => (c.lessons_done || 0) > 0) || open[0]
+  if (!pick) {
+    return (
+      <Link to="/app/courses" className="block rounded-3xl border border-border/80 bg-gradient-to-br from-brand-soft to-white p-5">
+        <p className="font-medium">🏆 All your courses are complete</p>
+        <p className="mt-1 text-sm text-muted-foreground">Revisit any lesson to keep it fresh.</p>
+      </Link>
+    )
+  }
+  const done = pick.lessons_done || 0
+  const pct = pick.lesson_count ? Math.round((100 * done) / pick.lesson_count) : 0
+  const playful = pick.style === "playful"
+  return (
+    <Link
+      to={`/app/courses/${pick.id}`}
+      className={cn(
+        "flex flex-col gap-4 rounded-3xl border border-border/80 p-5 transition hover:shadow-md sm:flex-row sm:items-center",
+        playful ? "bg-gradient-to-br from-brand-soft via-white to-amber-50" : "bg-white/80",
+      )}
+    >
+      <div className="flex min-w-0 flex-1 items-start gap-4">
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-white">
+        <RouteIcon className="size-6" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-medium uppercase tracking-wide text-brand">
+          {done ? "Continue learning" : "Start learning"}
+          {pick.kind === "prep_kit" && pick.days_to_exam != null ? ` · ${examLabel(pick.days_to_exam)}` : ""}
+        </p>
+        <p className="line-clamp-2 font-display text-xl leading-snug">{pick.title}</p>
+        <div className="mt-2 h-2 max-w-md overflow-hidden rounded-full bg-muted">
+          <div className={cn("h-full rounded-full", playful ? "bg-amber-400" : "bg-brand")} style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {done}/{pick.lesson_count} lessons{playful ? ` · ⚡ ${pick.xp_earned || 0} XP` : ""}
+          {open.length > 1 ? ` · ${open.length - 1} more course${open.length > 2 ? "s" : ""}` : ""}
+        </p>
+      </div>
+      </div>
+      <span className={cn(buttonVariants(), "w-full shrink-0 sm:w-auto")}>{done ? "Continue" : "Start"}</span>
     </Link>
   )
 }

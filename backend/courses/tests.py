@@ -157,3 +157,50 @@ class CourseProgressTests(TestCase):
         self.assertEqual(
             client_for(self.teacher).post(self.url(self.lessons[0], "complete/"), {"answers": {}}, format="json").status_code, 400
         )
+
+
+class LeaderboardAndPrepKitTests(TestCase):
+    def setUp(self):
+        self.school = make_school()
+        self.bucket = make_bucket(self.school)
+        self.teacher = make_member(self.school, "teacher")
+        self.a = make_member(self.school, "student")
+        self.b = make_member(self.school, "student")
+        for m in (self.teacher, self.a, self.b):
+            grant(m, self.bucket)
+        self.course = Course.objects.create(school=self.school, bucket=self.bucket, title="C", status=Course.STATUS_PUBLISHED)
+        self.lesson = Lesson.objects.create(course=self.course, order=0, title="L", explanation="e", xp=10)
+        LessonProgress.objects.create(lesson=self.lesson, member=self.a, correct=1, total=2, xp_earned=8)
+        LessonProgress.objects.create(lesson=self.lesson, member=self.b, correct=2, total=2, xp_earned=10)
+
+    def test_leaderboard_is_opt_in_and_hides_names_from_students(self):
+        url = f"/api/courses/{self.course.id}/leaderboard/"
+        self.assertEqual(client_for(self.a).get(url).status_code, 403)
+        self.course.show_leaderboard = True
+        self.course.save()
+        data = client_for(self.a).get(url).json()
+        self.assertEqual([(r["rank"], r["display_name"], r["xp"]) for r in data["rows"]], [(1, "#1", 10), (2, "You", 8)])
+        self.assertEqual(data["you"]["rank"], 2)
+        staff = client_for(self.teacher).get(url).json()
+        self.assertEqual(staff["rows"][0]["display_name"], self.b.user.username)
+
+    @mock.patch("courses.services.retrieve", return_value=NODES)
+    @mock.patch("courses.services.llm_json")
+    def test_prep_kit_prompts_and_countdown(self, llm, _retrieve):
+        import datetime
+
+        from django.utils import timezone
+
+        llm.side_effect = [OUTLINE, lesson_json(), lesson_json()]
+        exam = timezone.localdate() + datetime.timedelta(days=9)
+        res = client_for(self.teacher).post(
+            "/api/courses/",
+            {"bucket_id": self.bucket.id, "kind": "prep_kit", "exam_date": exam.isoformat(), "lesson_count": 2},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 201, res.content)
+        self.assertEqual((res.json()["kind"], res.json()["days_to_exam"]), ("prep_kit", 9))
+        outline_prompt = llm.call_args_list[0].args[1]
+        lesson_prompt = llm.call_args_list[1].args[1]
+        self.assertIn("exam prep kit", outline_prompt)
+        self.assertIn("exam-style questions", lesson_prompt)

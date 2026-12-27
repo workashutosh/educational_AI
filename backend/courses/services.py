@@ -72,6 +72,7 @@ def _outline(course: Course) -> dict:
 
     focus = course.prompt.strip() or f"Key ideas of {course.bucket.name}"
     nodes = _notes(course, focus, 10)
+    prep = course.kind == Course.KIND_PREP_KIT
     if not nodes:
         raise CourseError("This AI Bucket has no indexed notes yet. Upload notes first.")
     topics = list(
@@ -81,6 +82,12 @@ def _outline(course: Course) -> dict:
         f"Note excerpts:\n{build_context(nodes)}\n\n"
         + (f"Topics found in the notes: {', '.join(topics)}\n\n" if topics else "")
         + f"Teacher's request: {focus}\nMake exactly {course.lesson_count} lessons."
+        + (
+            "\nThis is an exam prep kit: each lesson is a revision unit on the most "
+            "exam-relevant ideas, ordered so the most important come first."
+            if prep
+            else ""
+        )
     )
     data = llm_json(_OUTLINE_SYSTEM, user, max_tokens=1500)
     lessons = [
@@ -171,6 +178,12 @@ def _write_lesson(
         f"Course plan:\n{plan}\n\n"
         + (f"Already taught (do not repeat):\n" + "\n".join(f"- {e}" for e in earlier) + "\n\n" if earlier else "")
         + f"Lesson title: {title}\nCovers: {focus}"
+        + (
+            "\nExam prep: keep the explanation to a crisp revision summary and write "
+            "exam-style questions (numericals where the notes have them)."
+            if course.kind == Course.KIND_PREP_KIT
+            else ""
+        )
     )
     data = None
     for attempt in range(2):
