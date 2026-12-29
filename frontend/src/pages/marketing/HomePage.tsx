@@ -4,10 +4,10 @@ import { ArrowRight, Check, FileSearch, FileText, Quote, Send, ShieldCheck, User
 
 import { cn } from "@/lib/utils"
 
-import { FEATURES, GOALS, MORE_FEATURES, ROLES, SHOTS, STATS, type Feature } from "./content"
+import { FEATURES, GOALS, MORE_FEATURES, ROLES, SHOTS, STATS, type Feature, type PublicPlan } from "./content"
+import { PlanCards } from "./PlanCards"
 import { Btn, Container, CtaBand, DeskShot, FaqList, Kicker, PhoneShot, Reveal, SectionTitle, SiteLayout } from "./site"
 
-type PublicPlan = { code: string; name: string; price_inr_monthly: number; max_buckets: number; max_users: number; features: string[]; is_paid: boolean }
 
 const SHOWCASE = ["courses", "ai-tutor", "mock-tests", "insights"]
 
@@ -359,28 +359,16 @@ function PricingTeaser() {
       .catch(() => setPlans([]))
   }, [])
   return (
-    <section className="py-24">
+    <section id="pricing" className="scroll-mt-20 border-y border-[#E6E9F0] bg-[linear-gradient(180deg,#F3F6FC,#fff_70%)] py-28">
       <Container>
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <SectionTitle kicker="Pricing" title="One price per institution, not per student" body="Start free. Upgrade when you add more classes, subjects and teachers." />
-          <Btn to="/pricing" variant="secondary">See full comparison <ArrowRight className="size-4" /></Btn>
+        <SectionTitle center kicker="Pricing" title="One price per institution, not per student" body="Start free with up to five users. Every plan includes courses, the AI tutor and mock tests. Upgrade when you add classes, subjects and teachers." />
+        <div className="mt-16">
+          <PlanCards plans={plans} />
         </div>
-        <div className="mt-12 grid gap-4 md:grid-cols-3">
-          {(plans ?? []).map((p, i) => (
-            <div key={p.code} className={cn("flex flex-col rounded-2xl border p-7", i === 1 ? "border-[#0058DB] shadow-[0_24px_48px_-28px_rgba(0,88,219,0.6)]" : "border-[#E6E9F0]")}>
-              <div className="flex items-center justify-between">
-                <p className="text-[16px] font-semibold">{p.name}</p>
-                {i === 1 ? <span className="rounded-full bg-[#EAF1FE] px-2.5 py-1 text-[12px] font-semibold text-[#0058DB]">Recommended</span> : null}
-              </div>
-              <p className="mk-display mk-tabular mt-4 text-[40px] font-extrabold leading-none">
-                {p.is_paid ? `₹${p.price_inr_monthly.toLocaleString("en-IN")}` : "₹0"}
-                <span className="text-[15px] font-medium text-[#6B7486]">{p.is_paid ? " /month" : ""}</span>
-              </p>
-              <p className="mt-2 text-[14px] text-[#6B7486]">Up to {p.max_users.toLocaleString("en-IN")} users · {p.max_buckets} subjects</p>
-              <Btn to="/onboard" variant={i === 1 ? "primary" : "secondary"} className="mt-6 w-full">{p.is_paid ? `Choose ${p.name}` : "Start free"}</Btn>
-            </div>
-          ))}
-          {plans === null ? <p className="text-[14px] text-[#6B7486]">Loading plans…</p> : null}
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-[14.5px] text-[#5B6478]">
+          <span className="inline-flex items-center gap-2"><Check className="size-4 text-[#16A34A]" strokeWidth={3} /> Billed monthly in rupees</span>
+          <span className="inline-flex items-center gap-2"><Check className="size-4 text-[#16A34A]" strokeWidth={3} /> Upgrade from inside the app</span>
+          <Link to="/pricing" className="inline-flex items-center gap-1.5 font-semibold text-[#0058DB]">Compare every feature <ArrowRight className="size-4" /></Link>
         </div>
       </Container>
     </section>

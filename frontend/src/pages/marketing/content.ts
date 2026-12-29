@@ -24,6 +24,19 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
+export type PublicPlan = {
+  code: string
+  name: string
+  price_inr_monthly: number
+  max_buckets: number
+  max_users: number
+  max_managers: number
+  bucket_quota_bytes: number
+  monthly_ai_tokens: number
+  features: string[]
+  is_paid: boolean
+}
+
 export type Shot = { src: string; w: number; h: number; alt: string; kind: "desk" | "phone" }
 
 export const SHOTS = {

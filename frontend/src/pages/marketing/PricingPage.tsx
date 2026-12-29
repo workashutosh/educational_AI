@@ -3,20 +3,9 @@ import { Check, Minus } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-import { Btn, Container, CtaBand, FaqList, SectionTitle, SiteLayout } from "./site"
-
-type PublicPlan = {
-  code: string
-  name: string
-  price_inr_monthly: number
-  max_buckets: number
-  max_users: number
-  max_managers: number
-  bucket_quota_bytes: number
-  monthly_ai_tokens: number
-  features: string[]
-  is_paid: boolean
-}
+import type { PublicPlan } from "./content"
+import { PlanCards } from "./PlanCards"
+import { Container, CtaBand, FaqList, SectionTitle, SiteLayout } from "./site"
 
 const GB = 1024 ** 3
 
@@ -59,30 +48,9 @@ export function PricingPage() {
       <section className="border-b border-[#E6E9F0] bg-[linear-gradient(180deg,#F3F6FC,#fff)] pb-20 pt-16">
         <Container>
           <SectionTitle center kicker="Pricing" title="Simple pricing for every size of institution" body="One monthly price per institution. Start free with up to five users and upgrade when you add classes." />
-          <div className="mt-14 grid gap-5 lg:grid-cols-3">
-            {(plans ?? []).map((p, i) => (
-              <div key={p.code} className={cn("relative flex flex-col rounded-[22px] border bg-white p-8", i === 1 ? "border-[#0058DB] shadow-[0_32px_64px_-32px_rgba(0,88,219,0.6)]" : "border-[#E6E9F0]")}>
-                {i === 1 ? <span className="absolute -top-3 left-8 rounded-full bg-[#0058DB] px-3 py-1 text-[12px] font-semibold text-white">Recommended</span> : null}
-                <p className="mk-display text-[22px] font-bold">{p.name}</p>
-                <p className="mt-1 text-[14.5px] text-[#6B7486]">{["Try it with a few teachers and one class", "For schools and coaching institutes", "For large institutions and groups"][i] ?? ""}</p>
-                <p className="mk-display mk-tabular mt-6 text-[48px] font-extrabold leading-none">
-                  {p.is_paid ? `₹${p.price_inr_monthly.toLocaleString("en-IN")}` : "₹0"}
-                  <span className="text-[16px] font-medium text-[#6B7486]">{p.is_paid ? " /month" : " forever"}</span>
-                </p>
-                <p className="mt-2 text-[14px] text-[#6B7486]">Up to {p.max_users.toLocaleString("en-IN")} users · {p.max_buckets} subjects</p>
-                <Btn to="/onboard" variant={i === 1 ? "primary" : "secondary"} size="lg" className="mt-7 w-full">{p.is_paid ? `Choose ${p.name}` : "Start free"}</Btn>
-                <ul className="mt-8 space-y-3 border-t border-[#E6E9F0] pt-6">
-                  {p.features.map((f) => (
-                    <li key={f} className="flex gap-3 text-[15px]"><Check className="mt-0.5 size-5 shrink-0 text-[#0058DB]" strokeWidth={2.5} />{f}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-            {plans === null ? <p className="text-center text-[14px] text-[#6B7486] lg:col-span-3">Loading plans…</p> : null}
+          <div className="mt-16">
+            <PlanCards plans={plans} />
           </div>
-          <p className="mt-8 text-center text-[14px] text-[#6B7486]">
-            Need more than 1,000 users or several campuses? <Btn to="/demo" variant="secondary" size="sm" className="ml-2">Talk to us</Btn>
-          </p>
         </Container>
       </section>
 
