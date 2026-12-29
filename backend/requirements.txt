@@ -30,3 +30,6 @@ numpy>=1.26
 # PageIndex is installed separately from ./pageindex_repo
 # (git clone + pip install -r pageindex_repo/requirements.txt)
 # Do not add pageindex to this file.
+
+# Production WSGI server
+gunicorn>=23.0

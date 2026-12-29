@@ -378,3 +378,11 @@ if len(sys.argv) > 1 and sys.argv[1] == "test":
 
 # Where "Book a demo" requests are emailed (optional; they are always saved in admin).
 DEMO_REQUEST_EMAIL = env("DEMO_REQUEST_EMAIL", default="")
+
+# --- Production behind a TLS-terminating proxy (nginx) ---
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+if env.bool("BEHIND_HTTPS_PROXY", default=False):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    USE_X_FORWARDED_HOST = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
