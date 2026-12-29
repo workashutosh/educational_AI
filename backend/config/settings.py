@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "school_ops",
     "billing",
     "courses",
+    "leads",
 ]
 
 MIDDLEWARE = [
@@ -374,3 +375,6 @@ if len(sys.argv) > 1 and sys.argv[1] == "test":
     CELERY_TASK_ALWAYS_EAGER = True
     CELERY_TASK_EAGER_PROPAGATES = False
     BILLING_ENFORCE_AI_QUOTA = True
+
+# Where "Book a demo" requests are emailed (optional; they are always saved in admin).
+DEMO_REQUEST_EMAIL = env("DEMO_REQUEST_EMAIL", default="")

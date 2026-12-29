@@ -4,7 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
 import { AppLayout } from "@/components/app/AppLayout"
 import { CanCreateStudents, ManagerOrAdmin, StaffOnly } from "@/components/app/RoleGate"
 import { AuthProvider, useAuth } from "@/lib/auth"
-import { LandingPage } from "@/pages/Landing"
+import { LandingPage } from "@/pages/marketing/HomePage"
 import { LoginPage } from "@/pages/Login"
 
 // Pages load on demand so the first visit only downloads the shell it needs.
@@ -44,6 +44,12 @@ const ParentsPage = page(() => import("@/pages/app/ParentsPage"), "ParentsPage")
 const QuestionBankPage = page(() => import("@/pages/app/QuestionBankPage"), "QuestionBankPage")
 const ParentHomePage = page(() => import("@/pages/parent/ParentHomePage"), "ParentHomePage")
 const JoinPage = page(() => import("@/pages/Join"), "JoinPage")
+const FeaturePage = page(() => import("@/pages/marketing/FeaturePage"), "FeaturePage")
+const SolutionPage = page(() => import("@/pages/marketing/FeaturePage"), "SolutionPage")
+const PricingPage = page(() => import("@/pages/marketing/PricingPage"), "PricingPage")
+const AboutPage = page(() => import("@/pages/marketing/CompanyPages"), "AboutPage")
+const SecurityPage = page(() => import("@/pages/marketing/CompanyPages"), "SecurityPage")
+const DemoPage = page(() => import("@/pages/marketing/CompanyPages"), "DemoPage")
 const OnboardPage = page(() => import("@/pages/Onboard"), "OnboardPage")
 
 function PageFallback() {
@@ -86,6 +92,12 @@ export default function App() {
         <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/product/:slug" element={<FeaturePage />} />
+          <Route path="/solutions/:slug" element={<SolutionPage />} />
+          <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/security" element={<SecurityPage />} />
+          <Route path="/demo" element={<DemoPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/onboard" element={<OnboardPage />} />
           <Route path="/join" element={<JoinPage />} />
