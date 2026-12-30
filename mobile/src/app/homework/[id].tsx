@@ -113,7 +113,9 @@ function SubmitForm({ id, sub, onDone }: { id: number; sub?: Submission | null; 
   }
 
   async function pickPhotos() {
-    images(await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsMultipleSelection: true, selectionLimit: MAX_FILES, quality: 0.7 }))
+    images(await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsMultipleSelection: true, selectionLimit: MAX_FILES, quality: 0.7,
+      // iPhones store HEIC, which the server can't read for marking. Ask iOS for JPEG.
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible }))
   }
 
   async function pickFiles() {

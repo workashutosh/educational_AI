@@ -16,7 +16,7 @@ export function MathView({ text, size, color, bold, passTouches }: MathViewProps
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';font-src data:;script-src 'unsafe-inline'">
 <style>${katexCss}
 html,body{margin:0;padding:0;background:transparent}
-#c{font:${bold ? 600 : 400} ${size}px/1.5 Roboto,sans-serif;color:${color};overflow-wrap:break-word;padding:1px 0}
+#c{font:${bold ? 600 : 400} ${size}px/1.5 -apple-system,Roboto,sans-serif;color:${color};overflow-wrap:break-word;padding:1px 0}
 h3{font-size:1.1em;margin:.5em 0 .25em}p{margin:.6em 0}
 code{background:#e9edf4;border-radius:4px;padding:0 4px}
 .katex-display{margin:.5em 0;overflow-x:auto;overflow-y:hidden;text-align:left}.katex-display>.katex{text-align:left}

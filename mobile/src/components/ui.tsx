@@ -4,6 +4,7 @@ import { useState, type ComponentProps, type ReactNode } from "react"
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -20,6 +21,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { colors, tones, type Tone } from "@/lib/theme"
 
 export type IconName = ComponentProps<typeof Ionicons>["name"]
+
+/** Android shows a ripple on press; iOS dims instead. */
+const iosPressed = Platform.OS === "ios" ? { opacity: 0.6 } : null
 
 type ScreenProps = {
   children: ReactNode
@@ -87,7 +91,7 @@ export function ErrorText({ children }: { children: string }) {
 export function Card({ children, onPress, style }: { children: ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
   if (!onPress) return <View style={[styles.card, style]}>{children}</View>
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" android_ripple={{ color: colors.brandSoft }} style={[styles.card, style]}>
+    <Pressable onPress={onPress} accessibilityRole="button" android_ripple={{ color: colors.brandSoft }} style={({ pressed }) => [styles.card, style, pressed && iosPressed]}>
       {children}
     </Pressable>
   )
@@ -149,7 +153,7 @@ export function Button({ title, onPress, kind = "solid", icon, busy, disabled, s
       accessibilityRole="button"
       aria-disabled={!!off} aria-busy={!!busy}
       android_ripple={{ color: kind === "solid" ? "#ffffff33" : colors.brandBorder }}
-      style={[styles.button, kind === "solid" && styles.solid, kind === "soft" && styles.soft, off && styles.off, style]}
+      style={({ pressed }) => [styles.button, kind === "solid" && styles.solid, kind === "soft" && styles.soft, off && styles.off, style, pressed && iosPressed]}
     >
       {busy ? <ActivityIndicator color={fg} size="small" /> : icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
       <Text style={[styles.buttonText, { color: fg }]}>{title}</Text>

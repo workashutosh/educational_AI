@@ -1,4 +1,4 @@
-# ClassKit student app (Android)
+# ClassKit student app (Android and iOS)
 
 Expo / React Native app for students. It talks to the existing backend through `/api/v1/` (see [`../API.md`](../API.md)); no backend changes are needed.
 
@@ -29,6 +29,15 @@ Without the Android SDK, use Expo's cloud builder: `npx eas-cli@latest build -p 
 - Local release builds are signed with the **debug key**. That is fine for testing, but Google Play needs your own upload key (EAS creates one for you).
 - Choose the final `ANDROID_PACKAGE` before the first Play release. It can't be changed later.
 - Plain `http` is blocked when `EXPO_PUBLIC_API_URL` starts with `https://`, and allowed otherwise.
+
+## Build for iPhone
+
+iOS apps can't be compiled on Linux or Windows. Use one of:
+
+- **A Mac with Xcode:** `npx expo run:ios` (simulator), or add `--device --configuration Release` for a connected iPhone.
+- **Expo's cloud builder, from any computer:** `npx eas-cli@latest build -p ios --profile simulator` needs only an Expo account. Use `--profile preview` for registered iPhones, or `--profile production` for TestFlight and the App Store; both need a paid Apple Developer account.
+
+EAS doesn't upload `.env.local`: set `EXPO_PUBLIC_API_URL` as an EAS environment variable. Apple expects `https` in App Store builds. Choose the final `IOS_BUNDLE_ID` before the first upload; it can't be changed later.
 
 ## Checks
 

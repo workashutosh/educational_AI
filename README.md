@@ -6,7 +6,7 @@ Monorepo for school-scoped teacher notes → parse → chunk → embed → RAG Q
 |------|--------|
 | [`backend/`](backend/) | Django + DRF + Postgres + Celery |
 | [`frontend/`](frontend/) | Vite + React + TypeScript + shadcn/ui |
-| [`mobile/`](mobile/) | Android app for students (Expo + React Native) |
+| [`mobile/`](mobile/) | Android and iOS app for students (Expo + React Native) |
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for VPS / tenancy decisions and
 [API.md](API.md) for the API guide (mobile apps should use `/api/v1/`).
