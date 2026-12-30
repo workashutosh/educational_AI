@@ -1,0 +1,88 @@
+name: Mobile Android (emulator)
+
+# Builds the student app, then uses it like a student would in an Android emulator.
+on:
+  push:
+    paths:
+      - "mobile/**"
+      - "backend/**"
+      - ".github/workflows/mobile-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_NO_TELEMETRY: "1"
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+      # Optional repository variable. Empty = the login screen asks for the server.
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Reuse the app if its source hasn't changed
+        id: app
+        uses: actions/cache@v6
+        with:
+          path: mobile/classkit-emulator.apk
+          key: android-app-${{ hashFiles('mobile/src/**', 'mobile/assets/**', 'mobile/plugins/**', 'mobile/app.config.ts', 'mobile/package-lock.json') }}-${{ vars.EXPO_PUBLIC_API_URL }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install Maestro
+        env:
+          MAESTRO_VERSION: 2.14.0
+        run: |
+          curl -fsSL https://get.maestro.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Build the APK for the emulator
+        if: steps.app.outputs.cache-hit != 'true'
+        run: |
+          npx expo prebuild --platform android --no-install
+          cd android
+          ./gradlew assembleRelease --console=plain -PreactNativeArchitectures=x86_64
+          cp app/build/outputs/apk/release/app-release.apk ../classkit-emulator.apk
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Use the app as a student
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          working-directory: mobile
+          script: adb install -r classkit-emulator.apk && e2e/run.sh 10.0.2.2:8000
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: classkit-android-emulator
+          path: |
+            mobile/e2e/results
+          if-no-files-found: ignore

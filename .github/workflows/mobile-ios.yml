@@ -1,11 +1,12 @@
 name: Mobile iOS (simulator)
 
-# Compiles the student app on a Mac and checks that it opens in the iPhone simulator.
+# Builds the student app on a Mac, then uses it like a student would in the iPhone simulator.
 # The result runs in the simulator only; real iPhones need an Apple Developer account.
 on:
   push:
     paths:
       - "mobile/**"
+      - "backend/**"
       - ".github/workflows/mobile-ios.yml"
   workflow_dispatch:
 
@@ -19,12 +20,13 @@ concurrency:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: mobile
     env:
       EXPO_NO_TELEMETRY: "1"
+      MAESTRO_CLI_NO_ANALYTICS: "1"
       # Optional repository variable. Empty = the login screen asks for the server.
       EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
     steps:
@@ -37,12 +39,20 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: Reuse the app if its source hasn't changed
+        id: app
+        uses: actions/cache@v6
+        with:
+          path: mobile/ClassKit-simulator.zip
+          key: ios-app-${{ hashFiles('mobile/src/**', 'mobile/assets/**', 'mobile/plugins/**', 'mobile/app.config.ts', 'mobile/package-lock.json') }}-${{ vars.EXPO_PUBLIC_API_URL }}
       - name: Generate the Xcode project
+        if: steps.app.outputs.cache-hit != 'true'
         run: |
           xcodebuild -version
           npx expo prebuild --platform ios --no-install
           cd ios && pod install
       - name: Build for the simulator
+        if: steps.app.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
           xcodebuild -workspace ios/ClassKit.xcworkspace -scheme ClassKit \
@@ -50,27 +60,36 @@ jobs:
             -destination "generic/platform=iOS Simulator" \
             -derivedDataPath build ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO \
             2>&1 | tee build.log | grep -E "error:|warning: unable|BUILD (SUCCEEDED|FAILED)"
-      - name: Open it in the simulator
+          ditto -c -k --keepParent build/Build/Products/Release-iphonesimulator/ClassKit.app ClassKit-simulator.zip
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install Maestro
+        env:
+          MAESTRO_VERSION: 2.14.0
         run: |
-          APP=build/Build/Products/Release-iphonesimulator/ClassKit.app
-          ID=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
+          curl -fsSL https://get.maestro.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Start the simulator and install the app
+        run: |
+          ditto -x -k ClassKit-simulator.zip app
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APP"
-          xcrun simctl launch "$UDID" "$ID"
-          sleep 25
-          xcrun simctl io "$UDID" screenshot screenshot.png
-          if ! xcrun simctl spawn "$UDID" launchctl list | grep -q "$ID"; then
-            echo "::error::The app closed after launch"
-            exit 1
-          fi
-          ditto -c -k --keepParent "$APP" ClassKit-simulator.zip
+          xcrun simctl install "$UDID" app/ClassKit.app
+      - name: Use the app as a student
+        env:
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "240000"
+        run: e2e/run.sh 127.0.0.1:8000
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: classkit-ios-simulator
           path: |
             mobile/ClassKit-simulator.zip
-            mobile/screenshot.png
             mobile/build.log
+            mobile/e2e/results
           if-no-files-found: ignore

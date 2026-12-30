@@ -1,0 +1,63 @@
+appId: com.classkit.student
+name: Lesson, timed test, app restart, sign out
+---
+- runFlow: login.yaml
+- takeScreenshot: 1-home
+
+# A lesson with formulas
+- tapOn: ".*Laws of Motion.*"
+- tapOn: ".*Inertia and Newton.*"
+- tapOn: "I'm ready, quiz me"
+- tapOn: "A\\. Mass"
+- tapOn: "Check answer"
+- extendedWaitUntil: { visible: "Correct!", timeout: 15000 }
+- tapOn: "Continue"
+- tapOn: "A\\. .*"
+- tapOn: "Check answer"
+- extendedWaitUntil: { visible: "Not quite", timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: 2-lesson-formulas
+
+# Closing the app keeps the student signed in
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: ".*Hi, Asha.*", timeout: 60000 }
+
+# Start a test, then force-close the app halfway through
+- tapOn: "Tests(, tab.*)?"
+- tapOn: ".*Kinematics unit test.*"
+- tapOn: "Start test"
+- extendedWaitUntil: { visible: "Question 1 of 3.*", timeout: 15000 }
+- waitForAnimationToEnd
+- takeScreenshot: 3-timed-test
+- tapOn: "A\\. Acceleration"
+- tapOn: "Next"
+- tapOn: "A\\. Velocity"
+- tapOn: "C\\. Force"
+- assertVisible: "Question 2, answered"
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: ".*Hi, Asha.*", timeout: 60000 }
+- tapOn: "Tests(, tab.*)?"
+- tapOn: ".*Kinematics unit test.*"
+- extendedWaitUntil: { visible: "Question 1, answered", timeout: 15000 }
+- assertVisible: "Question 2, answered"
+- takeScreenshot: 4-answers-kept-after-restart
+- tapOn: "Question 3, not answered"
+- tapOn: { id: "Your answer" }
+- inputText: "Because of inertia of motion"
+- tapOn: "Question 3 of 3.*"
+- tapOn: "Submit"
+- assertVisible: "Submit test.*"
+- tapOn: { text: "Submit", below: "Submit test.*" }
+- extendedWaitUntil: { visible: ".*teacher is reviewing.*", timeout: 30000 }
+- takeScreenshot: 5-test-submitted
+
+# Sign out
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: ".*Hi, Asha.*", timeout: 60000 }
+- tapOn: "More(, tab.*)?"
+- scrollUntilVisible: { element: "Sign out" }
+- tapOn: "Sign out"
+- extendedWaitUntil: { visible: "Welcome back", timeout: 20000 }

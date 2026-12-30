@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Runs the app tests against a throwaway ClassKit backend (SQLite, demo data).
+# Usage: e2e/run.sh <server address as seen from the phone>   The app must already be installed.
+set -euo pipefail
+SERVER=$1
+E2E=$(cd "$(dirname "$0")" && pwd)
+OUT="$E2E/results"
+WORK=$(mktemp -d)
+mkdir -p "$OUT"
+export DEBUG=True SECRET_KEY=e2e-only DATABASE_URL="sqlite:///$WORK/db.sqlite3" MEDIA_ROOT="$WORK/media"
+export ALLOWED_HOSTS=127.0.0.1,localhost,10.0.2.2
+
+python3 -m venv "$WORK/venv"
+PY="$WORK/venv/bin/python"
+"$PY" -m pip install -q -r "$E2E/../../backend/requirements.txt"
+cd "$E2E/../../backend"
+"$PY" manage.py migrate -v 0
+"$PY" manage.py seed_pilot > /dev/null
+"$PY" manage.py shell -c "exec(open('$E2E/seed.py').read())"
+"$PY" manage.py runserver --noreload 0.0.0.0:8000 > "$OUT/server.log" 2>&1 &
+trap "kill $!" EXIT
+curl -s --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:8000/
+
+cd "$OUT"
+status=0
+for flow in "$E2E"/flows/[0-9]*.yaml; do
+  maestro test -e SERVER="$SERVER" --debug-output "$OUT/debug" "$flow" || status=1
+done
+
+# The photo must have reached the server intact.
+cd "$E2E/../../backend"
+"$PY" manage.py shell -v 0 -c "
+from homework.models import *
+from django.apps import apps
+from PIL import Image
+files = [f for m in apps.get_app_config('homework').get_models() for f in m.objects.all() if hasattr(f, 'file')]
+assert files, 'no homework file reached the server'
+for f in files:
+    im = Image.open(f.file); im.load(); print('received', f.file.name, im.format, im.size)
+" || status=1
+exit $status

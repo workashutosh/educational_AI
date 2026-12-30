@@ -1,0 +1,17 @@
+appId: com.classkit.student
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil: { visible: "Welcome back", timeout: 60000 }
+- tapOn: { id: "Server address" }
+- eraseText
+- inputText: ${SERVER}
+- tapOn: { id: "Username or email" }
+- inputText: greenfield_student
+- tapOn: { id: "Password" }
+- inputText: changeme123
+- pressKey: Enter
+# iOS may offer to save the password.
+- tapOn: { text: "Not Now", optional: true }
+- extendedWaitUntil: { visible: ".*Hi, Asha.*", timeout: 30000 }

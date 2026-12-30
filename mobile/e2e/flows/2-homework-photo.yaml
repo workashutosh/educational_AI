@@ -1,0 +1,20 @@
+appId: com.classkit.student
+name: Homework with a photo
+---
+- addMedia:
+    - ../homework.jpg
+- runFlow: login.yaml
+- tapOn: ".*Free-body diagrams.*"
+- tapOn: { id: "Your answer" }
+- inputText: "Photo of my notebook"
+- tapOn: "Submit your work"
+- tapOn: "Photos"
+- waitForAnimationToEnd
+- takeScreenshot: 6-photo-picker
+- tapOn: { text: "(Photo|Image).*(taken|,|20\\d\\d).*", index: 0 }
+- tapOn: "(Add|Done).*"
+- extendedWaitUntil: { visible: "Remove", timeout: 20000 }
+- takeScreenshot: 7-photo-attached
+- tapOn: "Submit"
+- extendedWaitUntil: { visible: ".*Waiting for your teacher.*", timeout: 30000 }
+- takeScreenshot: 8-homework-sent

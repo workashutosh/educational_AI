@@ -168,6 +168,7 @@ export function Field({ label, hint, secure, ...input }: TextInputProps & { labe
       <Text style={styles.label}>{label}</Text>
       <View>
         <TextInput
+          testID={label}
           accessibilityLabel={label}
           placeholderTextColor="#8a94a6"
           secureTextEntry={secure && !shown}
