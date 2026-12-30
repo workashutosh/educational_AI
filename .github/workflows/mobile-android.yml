@@ -82,9 +82,17 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           working-directory: mobile
-          script: adb install -r classkit-emulator.apk && e2e/run.sh 10.0.2.2:8000
+          # A slow emulator can cover the app with "Pixel Launcher isn't responding".
+          # Hide such system pop-ups; if ClassKit itself crashes, the test still fails.
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb install -r classkit-emulator.apk
+            sleep 30
+            e2e/run.sh 10.0.2.2:8000
       - uses: actions/upload-artifact@v7
         if: always()
         with:
