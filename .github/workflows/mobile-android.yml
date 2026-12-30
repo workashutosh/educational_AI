@@ -40,7 +40,7 @@ jobs:
       - run: npm test
       - name: Reuse the app if its source hasn't changed
         id: app
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: mobile/classkit-emulator.apk
           key: android-app-${{ hashFiles('mobile/src/**', 'mobile/assets/**', 'mobile/plugins/**', 'mobile/app.config.ts', 'mobile/package-lock.json') }}-${{ vars.EXPO_PUBLIC_API_URL }}
@@ -52,11 +52,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install Maestro
-        env:
-          MAESTRO_VERSION: 2.14.0
         run: |
-          curl -fsSL https://get.maestro.dev | bash
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
       - name: Build the APK for the emulator
         if: steps.app.outputs.cache-hit != 'true'
         run: |
@@ -64,6 +64,12 @@ jobs:
           cd android
           ./gradlew assembleRelease --console=plain -PreactNativeArchitectures=x86_64
           cp app/build/outputs/apk/release/app-release.apk ../classkit-emulator.apk
+      - name: Keep the built app for later runs
+        if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: mobile/classkit-emulator.apk
+          key: android-app-${{ hashFiles('mobile/src/**', 'mobile/assets/**', 'mobile/plugins/**', 'mobile/app.config.ts', 'mobile/package-lock.json') }}-${{ vars.EXPO_PUBLIC_API_URL }}
       - name: Let the emulator use hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

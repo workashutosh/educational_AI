@@ -5,6 +5,7 @@ set -euo pipefail
 SERVER=$1
 E2E=$(cd "$(dirname "$0")" && pwd)
 OUT="$E2E/results"
+command -v maestro > /dev/null || { echo "Maestro is not installed"; exit 1; }
 WORK=$(mktemp -d)
 mkdir -p "$OUT"
 export DEBUG=True SECRET_KEY=e2e-only DATABASE_URL="sqlite:///$WORK/db.sqlite3" MEDIA_ROOT="$WORK/media"

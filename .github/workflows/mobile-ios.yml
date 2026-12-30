@@ -41,7 +41,7 @@ jobs:
       - run: npm test
       - name: Reuse the app if its source hasn't changed
         id: app
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: mobile/ClassKit-simulator.zip
           key: ios-app-${{ hashFiles('mobile/src/**', 'mobile/assets/**', 'mobile/plugins/**', 'mobile/app.config.ts', 'mobile/package-lock.json') }}-${{ vars.EXPO_PUBLIC_API_URL }}
@@ -61,6 +61,12 @@ jobs:
             -derivedDataPath build ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO \
             2>&1 | tee build.log | grep -E "error:|warning: unable|BUILD (SUCCEEDED|FAILED)"
           ditto -c -k --keepParent build/Build/Products/Release-iphonesimulator/ClassKit.app ClassKit-simulator.zip
+      - name: Keep the built app for later runs
+        if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: mobile/ClassKit-simulator.zip
+          key: ios-app-${{ hashFiles('mobile/src/**', 'mobile/assets/**', 'mobile/plugins/**', 'mobile/app.config.ts', 'mobile/package-lock.json') }}-${{ vars.EXPO_PUBLIC_API_URL }}
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -69,11 +75,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install Maestro
-        env:
-          MAESTRO_VERSION: 2.14.0
         run: |
-          curl -fsSL https://get.maestro.dev | bash
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
       - name: Start the simulator and install the app
         run: |
           ditto -x -k ClassKit-simulator.zip app
