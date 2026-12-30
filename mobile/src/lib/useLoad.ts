@@ -1,9 +1,9 @@
-import { useFocusEffect } from "expo-router"
-import { useCallback, useRef, useState } from "react"
+import { useIsFocused } from "expo-router"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import { errorMessage } from "./api"
 
-/** Load data whenever the screen gains focus, with pull-to-refresh. Memoise `load`. */
+/** Load data when the screen opens and whenever it regains focus, with pull-to-refresh. Memoise `load`. */
 export function useLoad<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState("")
@@ -22,14 +22,18 @@ export function useLoad<T>(load: () => Promise<T>) {
     }
   }, [load])
 
-  useFocusEffect(
-    useCallback(() => {
-      void run()
-      return () => {
-        latest.current++
-      }
-    }, [run]),
-  )
+  // Load on mount even if the screen isn't focused yet: right after sign-in, Android
+  // mounts Home before focusing it and never sends the focus event.
+  const focused = useIsFocused()
+  const started = useRef(false)
+  useEffect(() => {
+    if (!focused && started.current) return
+    started.current = true
+    void run()
+    return () => {
+      latest.current++
+    }
+  }, [run, focused])
 
   const refresh = useCallback(async () => {
     setRefreshing(true)
