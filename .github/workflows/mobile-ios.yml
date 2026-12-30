@@ -99,3 +99,4 @@ jobs:
             mobile/build.log
             mobile/e2e/results
           if-no-files-found: ignore
+          include-hidden-files: true

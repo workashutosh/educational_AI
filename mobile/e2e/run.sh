@@ -22,10 +22,22 @@ cd "$E2E/../../backend"
 trap "kill $!" EXIT
 curl -s --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:8000/
 
+# After a failed flow, print what was on screen and what the server saw.
+explain() {
+  echo "--- on screen:"
+  maestro hierarchy 2> /dev/null | grep -E '"(text|accessibilityText|resource-id)" *: *"[^"]+"' | sed 's/^ *//' | sort | uniq -c | head -120 || true
+  echo "--- server log:"
+  tail -25 "$OUT/server.log"
+  if command -v adb > /dev/null; then
+    echo "--- app log:"
+    adb logcat -d -t 2000 2> /dev/null | grep -E "ReactNative|AndroidRuntime|FATAL|chromium" | tail -30 || true
+  fi
+}
+
 cd "$OUT"
 status=0
 for flow in "$E2E"/flows/[0-9]*.yaml; do
-  maestro test -e SERVER="$SERVER" --debug-output "$OUT/debug" "$flow" || status=1
+  maestro test -e SERVER="$SERVER" --debug-output "$OUT/debug" "$flow" || { status=1; explain; }
 done
 
 # The photo must have reached the server intact.
