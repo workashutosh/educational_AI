@@ -10,7 +10,7 @@ name: Lesson, timed test, app restart, sign out
 - tapOn: "I'm ready, quiz me"
 - tapOn: "A\\. Mass"
 - tapOn: "Check answer"
-- extendedWaitUntil: { visible: "Correct!", timeout: 15000 }
+- extendedWaitUntil: { visible: ".*Correct!", timeout: 15000 }
 - tapOn: "Continue"
 - tapOn: "A\\. .*"
 - tapOn: "Check answer"
@@ -60,4 +60,6 @@ name: Lesson, timed test, app restart, sign out
 - tapOn: "More(, tab.*)?"
 - scrollUntilVisible: { element: "Sign out" }
 - tapOn: "Sign out"
+- assertVisible: "Sign out\\?"
+- tapOn: { text: "Sign out", below: "Sign out\\?" }
 - extendedWaitUntil: { visible: "Welcome back", timeout: 20000 }
