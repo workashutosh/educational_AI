@@ -1,0 +1,76 @@
+name: Mobile iOS (simulator)
+
+# Compiles the student app on a Mac and checks that it opens in the iPhone simulator.
+# The result runs in the simulator only; real iPhones need an Apple Developer account.
+on:
+  push:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_NO_TELEMETRY: "1"
+      # Optional repository variable. Empty = the login screen asks for the server.
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Generate the Xcode project
+        run: |
+          xcodebuild -version
+          npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/ClassKit.xcworkspace -scheme ClassKit \
+            -configuration Release -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO \
+            2>&1 | tee build.log | grep -E "error:|warning: unable|BUILD (SUCCEEDED|FAILED)"
+      - name: Open it in the simulator
+        run: |
+          APP=build/Build/Products/Release-iphonesimulator/ClassKit.app
+          ID=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" "$ID"
+          sleep 25
+          xcrun simctl io "$UDID" screenshot screenshot.png
+          if ! xcrun simctl spawn "$UDID" launchctl list | grep -q "$ID"; then
+            echo "::error::The app closed after launch"
+            exit 1
+          fi
+          ditto -c -k --keepParent "$APP" ClassKit-simulator.zip
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: classkit-ios-simulator
+          path: |
+            mobile/ClassKit-simulator.zip
+            mobile/screenshot.png
+            mobile/build.log
+          if-no-files-found: ignore

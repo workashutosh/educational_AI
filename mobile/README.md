@@ -34,6 +34,7 @@ Without the Android SDK, use Expo's cloud builder: `npx eas-cli@latest build -p 
 
 iOS apps can't be compiled on Linux or Windows. Use one of:
 
+- **GitHub Actions:** every push that changes `mobile/` runs [`mobile-ios.yml`](../.github/workflows/mobile-ios.yml), which builds the app and opens it in a simulator. The app, a screenshot and the log are attached to the run.
 - **A Mac with Xcode:** `npx expo run:ios` (simulator), or add `--device --configuration Release` for a connected iPhone.
 - **Expo's cloud builder, from any computer:** `npx eas-cli@latest build -p ios --profile simulator` needs only an Expo account. Use `--profile preview` for registered iPhones, or `--profile production` for TestFlight and the App Store; both need a paid Apple Developer account.
 
