@@ -15,7 +15,8 @@ permissions:
 
 concurrency:
   group: mobile-ios-${{ github.ref }}
-  cancel-in-progress: true
+  # Macs are scarce: let a running test finish; only the newest waiting run is kept.
+  cancel-in-progress: false
 
 jobs:
   build:
