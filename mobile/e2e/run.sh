@@ -28,7 +28,8 @@ explain() {
   maestro hierarchy 2> /dev/null | grep -E '"(text|accessibilityText|resource-id)" *: *"[^"]+"' | sed 's/^ *//' | sort | uniq -c | head -120 || true
   echo "--- server log:"
   tail -25 "$OUT/server.log"
-  if command -v adb > /dev/null; then
+  # Only when testing on Android: without a device, adb would wait forever.
+  if command -v adb > /dev/null && [ "$(adb get-state 2> /dev/null)" = device ]; then
     echo "--- app log:"
     adb logcat -d -t 2000 2> /dev/null | grep -E "ReactNative|AndroidRuntime|FATAL|chromium" | tail -30 || true
   fi
