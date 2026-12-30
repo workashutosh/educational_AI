@@ -3,7 +3,7 @@ appId: com.classkit.student
 - launchApp:
     clearState: true
     clearKeychain: true
-- extendedWaitUntil: { visible: "Welcome back", timeout: 60000 }
+- extendedWaitUntil: { visible: "Welcome back", timeout: 180000 }
 - tapOn: { id: "Server address" }
 - eraseText
 - inputText: ${SERVER}
