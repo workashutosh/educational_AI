@@ -1,8 +1,12 @@
 appId: com.classkit.student
 name: Homework with a photo
 ---
-- addMedia:
-    - ../homework.jpg
+# On iOS the workflow adds the photo while the simulator starts, which can take minutes.
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - addMedia:
+          - ../homework.jpg
 - runFlow: login.yaml
 - tapOn: ".*Free-body diagrams.*"
 - tapOn: { id: "Your answer" }

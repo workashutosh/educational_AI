@@ -49,7 +49,15 @@ name: Lesson, timed test, app restart, sign out
 - tapOn: "Question 3 of 3.*"
 - tapOn: "Submit"
 - assertVisible: "Submit test.*"
-- tapOn: { text: "Submit", below: "Submit test.*" }
+# On iOS the page button behind the alert has the same text, so tap the alert's right-hand button by position.
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - tapOn: { text: "Submit", below: "Submit test.*" }
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: { point: "68%,57%" }
 - extendedWaitUntil: { visible: ".*teacher is reviewing.*", timeout: 30000 }
 - takeScreenshot: 5-test-submitted
 
@@ -61,5 +69,12 @@ name: Lesson, timed test, app restart, sign out
 - scrollUntilVisible: { element: "Sign out" }
 - tapOn: "Sign out"
 - assertVisible: "Sign out\\?"
-- tapOn: { text: "Sign out", below: "Sign out\\?" }
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - tapOn: { text: "Sign out", below: "Sign out\\?" }
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: { point: "68%,57%" }
 - extendedWaitUntil: { visible: "Welcome back", timeout: 20000 }

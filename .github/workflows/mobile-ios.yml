@@ -87,6 +87,11 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" app/ClassKit.app
+          # The first photo import is slow on a fresh simulator; allow it two tries of 4 minutes.
+          for try in 1 2; do
+            perl -e 'alarm 240; exec @ARGV' xcrun simctl addmedia "$UDID" e2e/homework.jpg && added=1 && break
+          done
+          [ -n "${added:-}" ] || echo "::warning::Could not add the test photo; the simulator's sample photos will be used"
       - name: Use the app as a student
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: "240000"
